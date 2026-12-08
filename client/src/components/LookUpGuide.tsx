@@ -44,12 +44,13 @@ export function LookUpGuide({ aircraft, onFocus, compact = false }: LookUpGuideP
   if (compact) {
     return (
       <button
+        type="button"
         onClick={() => onFocus(aircraft.hex)}
         className="flex w-full items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-slate-900/90 px-3 py-2 text-left transition active:scale-[0.99]"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/10">
-            <svg viewBox="0 0 36 36" className="h-8 w-8">
+            <svg viewBox="0 0 36 36" className="h-8 w-8" aria-hidden="true">
               <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(148,163,184,0.25)" strokeWidth="1" />
               <g transform={`rotate(${bearing} 18 18)`}>
                 <path d="M18 5 L22 15 L18 12.5 L14 15 Z" fill="#10b981" />
@@ -81,6 +82,7 @@ export function LookUpGuide({ aircraft, onFocus, compact = false }: LookUpGuideP
 
   return (
     <button
+      type="button"
       onClick={() => onFocus(aircraft.hex)}
       className="group w-72 rounded-2xl border border-emerald-500/35 bg-slate-950/85 p-3 text-left shadow-xl shadow-black/40 backdrop-blur-md transition hover:border-emerald-400/60 hover:bg-slate-900/90"
     >
@@ -100,7 +102,7 @@ export function LookUpGuide({ aircraft, onFocus, compact = false }: LookUpGuideP
           {/* Compass */}
           <div className="relative flex h-12 w-12 items-center justify-center rounded-full border border-slate-700/80 bg-slate-900/90">
             <span className="absolute top-0.5 text-[8px] font-bold text-slate-400">N</span>
-            <svg viewBox="0 0 44 44" className="h-11 w-11">
+            <svg viewBox="0 0 44 44" className="h-11 w-11" aria-hidden="true">
               <circle cx="22" cy="22" r="17" fill="none" stroke="rgba(148,163,184,0.2)" strokeWidth="1" strokeDasharray="2 2" />
               <g transform={`rotate(${bearing} 22 22)`}>
                 <line x1="22" y1="22" x2="22" y2="7" stroke="#10b981" strokeWidth="2" strokeLinecap="round" />
@@ -111,7 +113,7 @@ export function LookUpGuide({ aircraft, onFocus, compact = false }: LookUpGuideP
           </div>
           {/* Elevation Arc */}
           <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900/90">
-            <svg viewBox="0 0 54 52" className="h-11 w-11">
+            <svg viewBox="0 0 54 52" className="h-11 w-11" aria-hidden="true">
               <path d="M 12 44 A 34 34 0 0 1 46 10" fill="none" stroke="rgba(148,163,184,0.2)" strokeWidth="1.5" strokeDasharray="2 2" />
               <line x1="12" y1="44" x2="48" y2="44" stroke="rgba(148,163,184,0.4)" strokeWidth="1.2" />
               <line x1="12" y1="44" x2={arcX} y2={arcY} stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" />

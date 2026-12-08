@@ -95,12 +95,15 @@ export function SightingTrackModal({ sightingId, onClose }: SightingTrackModalPr
     };
   }, [sightingId]);
 
+  const mapStyleRef = useRef(mapStyle);
+  mapStyleRef.current = mapStyle;
+
   useEffect(() => {
     if (!data || data.points.length === 0 || !mapContainerRef.current) return;
 
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
-      style: mapStyle === 'dark' ? 'https://tiles.openfreemap.org/styles/dark' : GSI_STYLE,
+      style: mapStyleRef.current === 'dark' ? 'https://tiles.openfreemap.org/styles/dark' : GSI_STYLE,
       center: [data.home.lon, data.home.lat],
       zoom: 9,
       attributionControl: { compact: true },
@@ -175,7 +178,9 @@ export function SightingTrackModal({ sightingId, onClose }: SightingTrackModalPr
       }
 
       // Rebuild markers cleanly on style load
-      markersRef.current.forEach((m) => m.remove());
+      for (const m of markersRef.current) {
+        m.remove();
+      }
       markersRef.current = [];
 
       const homeEl = document.createElement('div');
@@ -235,13 +240,13 @@ export function SightingTrackModal({ sightingId, onClose }: SightingTrackModalPr
     mapRef.current = map;
 
     return () => {
-      markersRef.current.forEach((m) => m.remove());
+      for (const m of markersRef.current) {
+        m.remove();
+      }
       markersRef.current = [];
       map.remove();
       mapRef.current = null;
     };
-    // Only recreate Map when data changes; style switches use setStyle below
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 
   const handleChangeMapStyle = (next: ModalMapStyle) => {
@@ -304,7 +309,7 @@ export function SightingTrackModal({ sightingId, onClose }: SightingTrackModalPr
           </div>
           <span className="font-mono-num text-[10px] text-slate-400">{pts.length} 点記録</span>
         </div>
-        <svg viewBox={`0 0 ${w} ${h}`} className="h-16 w-full">
+        <svg viewBox={`0 0 ${w} ${h}`} className="h-16 w-full" role="img" aria-label="Altitude and speed profile">
           {altLine && (
             <polyline fill="none" stroke="#38bdf8" strokeWidth="2" strokeLinejoin="round" points={altLine} />
           )}
@@ -324,13 +329,17 @@ export function SightingTrackModal({ sightingId, onClose }: SightingTrackModalPr
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-xs sm:p-6"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
+      <button
+        type="button"
+        aria-label="閉じる"
+        onClick={onClose}
+        className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+      />
       <div
-        className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0a0f1c] shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        className="relative z-10 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0a0f1c] shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/90 px-4 py-3">
@@ -367,6 +376,7 @@ export function SightingTrackModal({ sightingId, onClose }: SightingTrackModalPr
             )}
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
           >
@@ -395,6 +405,7 @@ export function SightingTrackModal({ sightingId, onClose }: SightingTrackModalPr
                   ] as const
                 ).map(([id, text]) => (
                   <button
+                    type="button"
                     key={id}
                     onClick={() => handleChangeMapStyle(id)}
                     className={`rounded-md px-2 py-0.5 font-medium transition ${

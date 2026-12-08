@@ -54,6 +54,7 @@ export const AlertsSettingsView = memo(function AlertsSettingsView({
   }, []);
 
   useEffect(() => {
+    void latestAlertId;
     let cancelled = false;
     void (async () => {
       try {
@@ -148,6 +149,7 @@ export const AlertsSettingsView = memo(function AlertsSettingsView({
               </p>
             </div>
             <button
+              type="button"
               onClick={handleSave}
               disabled={saving || !settings}
               className="flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"

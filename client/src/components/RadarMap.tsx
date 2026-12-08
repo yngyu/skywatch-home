@@ -244,6 +244,10 @@ export function RadarMap({
     () => aircraft.filter((a) => a.lat !== null && a.lon !== null),
     [aircraft]
   );
+  const positionedRef = useRef(positioned);
+  positionedRef.current = positioned;
+  const initialStyleRef = useRef(baseStyle);
+  const initialHomeRef = useRef(home);
 
   // Initialize MapLibre
   useEffect(() => {
@@ -251,8 +255,8 @@ export function RadarMap({
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: getMapStyle(baseStyle),
-      center: [home.lon, home.lat],
+      style: getMapStyle(initialStyleRef.current),
+      center: [initialHomeRef.current.lon, initialHomeRef.current.lat],
       zoom: 9.2,
       attributionControl: { compact: true },
     });
@@ -329,13 +333,14 @@ export function RadarMap({
     mapRef.current = map;
 
     return () => {
-      markersRef.current.forEach((entry) => entry.marker.remove());
+      for (const entry of markersRef.current.values()) {
+        entry.marker.remove();
+      }
       markersRef.current.clear();
       homeMarkerRef.current?.remove();
       map.remove();
       mapRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Switch base map style
@@ -460,6 +465,7 @@ export function RadarMap({
 
     const activeHexes = new Set<string>();
     for (const ac of positioned) {
+      if (ac.lat === null || ac.lon === null) continue;
       activeHexes.add(ac.hex);
       const existing = markersRef.current.get(ac.hex);
       const isSelected = ac.hex === selectedHex;
@@ -467,7 +473,7 @@ export function RadarMap({
       const renderKey = computeMarkerRenderKey(ac, isSelected, isClosest, showLabels);
 
       if (existing) {
-        existing.marker.setLngLat([ac.lon!, ac.lat!]);
+        existing.marker.setLngLat([ac.lon, ac.lat]);
         if (existing.renderKey !== renderKey) {
           renderPlaneMarkerContent(existing.wrapper, ac, isSelected, isClosest, showLabels);
           existing.renderKey = renderKey;
@@ -482,7 +488,7 @@ export function RadarMap({
         });
         renderPlaneMarkerContent(wrapper, ac, isSelected, isClosest, showLabels);
         const marker = new maplibregl.Marker({ element: wrapper, anchor: 'center' })
-          .setLngLat([ac.lon!, ac.lat!])
+          .setLngLat([ac.lon, ac.lat])
           .addTo(map);
         markersRef.current.set(ac.hex, { marker, wrapper, renderKey });
       }
@@ -500,15 +506,13 @@ export function RadarMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !selectedHex) return;
-    const ac = positioned.find((a) => a.hex === selectedHex);
+    const ac = positionedRef.current.find((a) => a.hex === selectedHex);
     if (ac && ac.lat !== null && ac.lon !== null) {
       map.easeTo({
         center: [ac.lon, ac.lat],
         duration: 600,
       });
     }
-    // Only pan on selection change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedHex]);
 
   const recenterHome = () => {
@@ -533,6 +537,7 @@ export function RadarMap({
             ] as const
           ).map(([id, label]) => (
             <button
+              type="button"
               key={id}
               onClick={() => handleChangeStyle(id)}
               className={`rounded-md px-2 py-0.5 font-medium transition ${
@@ -544,6 +549,7 @@ export function RadarMap({
           ))}
         </div>
         <button
+          type="button"
           onClick={recenterHome}
           title="自宅中心に戻す"
           className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-sky-300"
@@ -552,6 +558,7 @@ export function RadarMap({
           <span className="hidden sm:inline">自宅</span>
         </button>
         <button
+          type="button"
           onClick={() => setShowRings((v) => !v)}
           className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition ${
             showRings ? 'bg-sky-500/20 text-sky-300' : 'text-slate-400 hover:bg-slate-800'
@@ -561,6 +568,7 @@ export function RadarMap({
           <span className="hidden sm:inline">リング</span>
         </button>
         <button
+          type="button"
           onClick={() => setShowCoverage((v) => !v)}
           className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition ${
             showCoverage ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:bg-slate-800'
@@ -570,6 +578,7 @@ export function RadarMap({
           <span className="hidden sm:inline">24h範囲</span>
         </button>
         <button
+          type="button"
           onClick={() => setShowAllTrails((v) => !v)}
           className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition ${
             showAllTrails ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-400 hover:bg-slate-800'
@@ -579,6 +588,7 @@ export function RadarMap({
           <span className="hidden sm:inline">航跡</span>
         </button>
         <button
+          type="button"
           onClick={() => setShowLabels((v) => !v)}
           className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition ${
             showLabels ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-400 hover:bg-slate-800'

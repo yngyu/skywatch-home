@@ -2,7 +2,7 @@ import net from 'node:net';
 import type { SkyWatchDB } from './db.js';
 import type { EnrichmentService } from './enrichment.js';
 import type { FeederHealthMonitor } from './feederHealth.js';
-import { AlertEngine, EMERGENCY_SQUAWKS } from './alerts.js';
+import { type AlertEngine, EMERGENCY_SQUAWKS } from './alerts.js';
 import {
   bearingDeg,
   bearingToSector,

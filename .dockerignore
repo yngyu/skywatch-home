@@ -1,5 +1,7 @@
 .git
+.github
 .gitignore
+biome.json
 .env
 .env.*
 node_modules

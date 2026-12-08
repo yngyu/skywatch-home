@@ -118,6 +118,7 @@ export const CollectionView = memo(function CollectionView() {
       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-amber-300">
         <p>{errorMsg ?? 'データを読み込めませんでした'}</p>
         <button
+          type="button"
           onClick={handleRefresh}
           className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
         >
@@ -158,6 +159,7 @@ export const CollectionView = memo(function CollectionView() {
               <span className="text-slate-400">{stats.trackPointCount.toLocaleString()} pts</span>
             </div>
             <button
+              type="button"
               onClick={handleRefresh}
               className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-sky-500/50 hover:text-white"
             >
@@ -330,6 +332,7 @@ export const CollectionView = memo(function CollectionView() {
               </p>
             </div>
             <button
+              type="button"
               onClick={handleToggleRare}
               className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                 onlyRare
@@ -406,6 +409,7 @@ export const CollectionView = memo(function CollectionView() {
                       </td>
                       <td className="py-2 pr-3 text-right whitespace-nowrap">
                         <button
+                          type="button"
                           onClick={() => setSelectedSightingId(s.id)}
                           className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono-num text-[11px] font-medium transition ${
                             s.trackPoints > 0
@@ -457,6 +461,7 @@ export const CollectionView = memo(function CollectionView() {
 
               <div className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage <= 1 || loadingSightings}
                   className="inline-flex items-center gap-0.5 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-slate-300 transition hover:border-sky-500/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
@@ -467,11 +472,12 @@ export const CollectionView = memo(function CollectionView() {
 
                 {buildPageNumbers(currentPage, totalPages).map((entry, idx) =>
                   entry === 'ellipsis' ? (
-                    <span key={`e-${idx}`} className="px-1.5 text-slate-500">
+                    <span key={idx <= 1 ? 'ellipsis-start' : 'ellipsis-end'} className="px-1.5 text-slate-500">
                       …
                     </span>
                   ) : (
                     <button
+                      type="button"
                       key={entry}
                       onClick={() => setPage(entry)}
                       disabled={loadingSightings}
@@ -487,6 +493,7 @@ export const CollectionView = memo(function CollectionView() {
                 )}
 
                 <button
+                  type="button"
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage >= totalPages || loadingSightings}
                   className="inline-flex items-center gap-0.5 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-slate-300 transition hover:border-sky-500/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"

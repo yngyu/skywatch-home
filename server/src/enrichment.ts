@@ -136,9 +136,9 @@ export class EnrichmentService {
     const cachedRoute = cs ? this.db.getCachedRoute(cs) : null;
     const failedCsAt = cs ? (this.failedCallsignAt.get(cs) ?? 0) : 0;
     const needRoute =
-      Boolean(cs) &&
+      cs !== null &&
       !cachedRoute &&
-      !this.inflightCallsign.has(cs!) &&
+      !this.inflightCallsign.has(cs) &&
       Date.now() - failedCsAt > FAILED_CACHE_TTL_MS;
 
     if (!needMeta && !needRoute) return;

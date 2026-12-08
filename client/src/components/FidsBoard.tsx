@@ -97,6 +97,7 @@ export function FidsBoard({ aircraft, selectedHex, onSelect }: FidsBoardProps) {
               ] as const
             ).map(([key, label]) => (
               <button
+                type="button"
                 key={key}
                 onClick={() => setSortKey(key)}
                 className={`rounded-md px-2 py-1 font-medium transition ${
@@ -131,6 +132,7 @@ export function FidsBoard({ aircraft, selectedHex, onSelect }: FidsBoardProps) {
 
             return (
               <button
+                type="button"
                 key={ac.hex}
                 onClick={() => onSelect(ac.hex)}
                 className={`w-full px-3.5 py-2.5 text-left transition ${

@@ -218,6 +218,7 @@ export default function App() {
             const active = activeTab === tab.id;
             return (
               <button
+                type="button"
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
@@ -240,6 +241,7 @@ export default function App() {
           </div>
 
           <button
+            type="button"
             onClick={() => setShowHealthDrawer(true)}
             title="ADS-B Feeder の状態を表示"
             className="flex items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-900/80 px-2.5 py-1.5 text-xs transition hover:border-cyan-500/50 hover:bg-slate-800"
@@ -277,6 +279,7 @@ export default function App() {
               <LookUpGuide aircraft={closestAircraft} onFocus={handleSelectAircraft} compact />
               <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1 text-xs">
                 <button
+                  type="button"
                   onClick={() => setMobilePane('map')}
                   className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
                     mobilePane === 'map' ? 'bg-sky-500/20 text-sky-300' : 'text-slate-400'
@@ -286,6 +289,7 @@ export default function App() {
                   レーダー地図
                 </button>
                 <button
+                  type="button"
                   onClick={() => setMobilePane('board')}
                   className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
                     mobilePane === 'board' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400'
@@ -372,6 +376,7 @@ export default function App() {
                 <p className="mt-1 text-xs text-slate-300">{toastAlert.message}</p>
               </div>
               <button
+                type="button"
                 onClick={() => setToastAlert(null)}
                 className="rounded p-0.5 text-slate-400 hover:text-white"
               >

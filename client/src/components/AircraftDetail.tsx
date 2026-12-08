@@ -90,7 +90,7 @@ function TelemetryChart({ points }: { points: Aircraft['telemetry'] }) {
           </span>
         </div>
       </div>
-      <svg viewBox={`0 0 ${w} ${h}`} className="h-20 w-full">
+      <svg viewBox={`0 0 ${w} ${h}`} className="h-20 w-full" role="img" aria-label="Altitude and speed profile">
         <line x1={padX} y1={padY} x2={w - padX} y2={padY} stroke="rgba(148,163,184,0.12)" strokeDasharray="3 3" />
         <line x1={padX} y1={h / 2} x2={w - padX} y2={h / 2} stroke="rgba(148,163,184,0.12)" strokeDasharray="3 3" />
         <line x1={padX} y1={h - padY} x2={w - padX} y2={h - padY} stroke="rgba(148,163,184,0.12)" strokeDasharray="3 3" />
@@ -203,6 +203,7 @@ export function AircraftDetail({
       {/* Top Bar */}
       <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-950/70 px-3.5 py-2.5">
         <button
+          type="button"
           onClick={onClose}
           className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
         >
@@ -388,6 +389,7 @@ export function AircraftDetail({
             <div className="mt-3 border-t border-slate-800/80 pt-2.5">
               <div className="flex items-center justify-between gap-2">
                 <button
+                  type="button"
                   onClick={() => fetchAeroApi(aircraft.route?.source === 'aeroapi')}
                   disabled={aeroLoading}
                   className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-xs font-medium text-sky-300 transition hover:bg-sky-500/25 disabled:opacity-50"

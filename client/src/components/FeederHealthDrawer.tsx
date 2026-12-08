@@ -33,10 +33,17 @@ export function FeederHealthDrawer({ feeder, onClose }: FeederHealthDrawerProps)
           : 'text-emerald-400';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-end bg-black/50 backdrop-blur-xs" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-end">
+      <button
+        type="button"
+        aria-label="閉じる"
+        onClick={onClose}
+        className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+      />
       <div
-        className="m-3 w-full max-w-sm rounded-2xl border border-slate-700/70 bg-slate-950/95 p-4 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        className="relative z-10 m-3 w-full max-w-sm rounded-2xl border border-slate-700/70 bg-slate-950/95 p-4 shadow-2xl"
       >
         <div className="mb-3 flex items-center justify-between border-b border-slate-800 pb-2.5">
           <div className="flex items-center gap-2">
@@ -47,6 +54,7 @@ export function FeederHealthDrawer({ feeder, onClose }: FeederHealthDrawerProps)
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
           >
@@ -88,7 +96,7 @@ export function FeederHealthDrawer({ feeder, onClose }: FeederHealthDrawerProps)
             </span>
             <span className="font-mono-num font-bold text-cyan-300">{feeder.messagesPerSec} msg/s</span>
           </div>
-          <svg viewBox={`0 0 ${w} ${h}`} className="h-14 w-full">
+          <svg viewBox={`0 0 ${w} ${h}`} className="h-14 w-full" role="img" aria-label="ADS-B message rate sparkline">
             {points ? (
               <polyline
                 fill="none"
