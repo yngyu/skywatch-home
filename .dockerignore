@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+.env.*
+node_modules
+dist
+data
+k8s
+*.db
+*.db-wal
+*.db-shm
+*.log
+.DS_Store
+README.md
