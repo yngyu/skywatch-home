@@ -22,7 +22,7 @@
   "dependencies": {
     "express": "^5.1.0",
     "lucide-react": "^0.511.0",
-    "maplibre-gl": "^5.5.0",
+    "maplibre-gl": "^6.21.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "ws": "^8.18.2"
