@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 import { Crosshair, Eye, Layers, Radio, Route } from 'lucide-react';
 import type { Aircraft, CoverageBin } from '../../../shared/types';
 import { altitudeColor } from '../utils/format';
