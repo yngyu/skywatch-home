@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import * as maplibregl from 'maplibre-gl';
+import * as maplibregl from '../lib/maplibre';
 import { Camera, ExternalLink, MapPin, Route, Sparkles, X } from 'lucide-react';
 import type { SightingTrackResponse } from '../../../shared/types';
 import { altitudeColor, sightingFlightAwareUrl, sightingFr24Url } from '../utils/format';
