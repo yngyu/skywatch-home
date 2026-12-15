@@ -22,16 +22,16 @@
   "dependencies": {
     "express": "^5.1.0",
     "lucide-react": "^1.88.0",
-    "maplibre-gl": "^6.21.0",
+    "maplibre-gl": "^6.22.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "ws": "^8.18.2"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@tailwindcss/vite": "^4.1.7",
     "@types/express": "^5.0.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.1.6",
     "@types/react-dom": "^19.1.5",
     "@types/ws": "^8.18.1",
@@ -40,6 +40,6 @@
     "tailwindcss": "^4.1.7",
     "tsx": "^4.19.4",
     "typescript": "^7.0.2",
-    "vite": "^6.3.5"
+    "vite": "^8.4.2"
   }
 }
