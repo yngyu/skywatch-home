@@ -1,4 +1,4 @@
-FROM node:26-slim AS base
+FROM node:26.15.1-slim AS base
 WORKDIR /app
 RUN npm install -g pnpm@12.18.0
 
