@@ -6,7 +6,7 @@
   "type": "module",
   "packageManager": "pnpm@12.18.0",
   "engines": {
-    "node": ">=26.0.0"
+    "node": ">=26.15.1"
   },
   "scripts": {
     "dev": "concurrently -n API,WEB -c cyan,green \"tsx watch server/src/index.ts\" \"vite\"",
