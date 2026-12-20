@@ -28,18 +28,18 @@
     "ws": "^8.23.2"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@tailwindcss/vite": "^4.1.7",
     "@types/express": "^5.0.2",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.1.6",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.1.5",
     "@types/ws": "^8.18.1",
     "@vitejs/plugin-react": "^5.2.0",
     "concurrently": "^10.1.0",
     "tailwindcss": "^4.1.7",
-    "tsx": "^4.19.4",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   }
 }
