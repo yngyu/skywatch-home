@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -24,9 +24,9 @@ export function FidsBoard({ aircraft, selectedHex, onSelect }: FidsBoardProps) {
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('distance');
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = aircraft.filter((ac) => {
+  const q = query.trim().toLowerCase();
+  const filtered = aircraft
+    .filter((ac) => {
       if (!q) return true;
       return (
         ac.hex.toLowerCase().includes(q) ||
@@ -38,9 +38,8 @@ export function FidsBoard({ aircraft, selectedHex, onSelect }: FidsBoardProps) {
         (ac.route?.originIata ?? '').toLowerCase().includes(q) ||
         (ac.route?.destIata ?? '').toLowerCase().includes(q)
       );
-    });
-
-    return [...list].sort((a, b) => {
+    })
+    .sort((a, b) => {
       if (a.isEmergencySquawk !== b.isEmergencySquawk) return a.isEmergencySquawk ? -1 : 1;
       if (sortKey === 'rare') {
         if (a.isRare !== b.isRare) return a.isRare ? -1 : 1;
@@ -57,7 +56,6 @@ export function FidsBoard({ aircraft, selectedHex, onSelect }: FidsBoardProps) {
       if (b.distanceKm !== null) return 1;
       return b.lastSeen - a.lastSeen;
     });
-  }, [aircraft, query, sortKey]);
 
   return (
     <div className="flex h-full flex-col bg-[#0a0f1c]">

@@ -35,6 +35,29 @@ interface AircraftDetailProps {
   onAeroApiUpdated: () => void;
 }
 
+type AeroApiResult = { ok: true; cached: boolean } | { ok: false; error: string };
+
+async function requestAeroApiFlight(
+  callsign: string,
+  hex: string,
+  forceRefresh: boolean
+): Promise<AeroApiResult> {
+  try {
+    const res = await fetch(`/api/flights/${encodeURIComponent(callsign)}/aeroapi`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hex, forceRefresh }),
+    });
+    const data = (await res.json()) as { error?: string; cached?: boolean };
+    if (data.error) {
+      return { ok: false, error: data.error };
+    }
+    return { ok: true, cached: Boolean(data.cached) };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+}
+
 function TelemetryChart({ points }: { points: Aircraft['telemetry'] }) {
   if (points.length < 2) {
     return (
@@ -175,26 +198,18 @@ export function AircraftDetail({
     if (!aircraft.callsign) return;
     setAeroLoading(true);
     setAeroMsg(null);
-    try {
-      const res = await fetch(`/api/flights/${encodeURIComponent(aircraft.callsign)}/aeroapi`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hex: aircraft.hex, forceRefresh }),
+    const result = await requestAeroApiFlight(aircraft.callsign, aircraft.hex, forceRefresh);
+    setAeroLoading(false);
+    if (!result.ok) {
+      setAeroMsg({ type: 'err', text: result.error });
+    } else {
+      setAeroMsg({
+        type: 'ok',
+        text: result.cached
+          ? 'キャッシュ済みの AeroAPI データを表示しました'
+          : 'FlightAware AeroAPI から最新便情報を取得しました',
       });
-      const data = await res.json();
-      if (data.error) {
-        setAeroMsg({ type: 'err', text: data.error });
-      } else {
-        setAeroMsg({
-          type: 'ok',
-          text: data.cached ? 'キャッシュ済みの AeroAPI データを表示しました' : 'FlightAware AeroAPI から最新便情報を取得しました',
-        });
-        onAeroApiUpdated();
-      }
-    } catch (err) {
-      setAeroMsg({ type: 'err', text: String(err) });
-    } finally {
-      setAeroLoading(false);
+      onAeroApiUpdated();
     }
   };
 

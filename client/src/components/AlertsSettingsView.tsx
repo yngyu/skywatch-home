@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
@@ -17,7 +17,63 @@ interface AlertsSettingsViewProps {
   onSettingsSaved: () => void;
 }
 
-export const AlertsSettingsView = memo(function AlertsSettingsView({
+type SettingsPayload = { settings: AppSettings; aeroApiUsage: AeroApiUsage };
+type FetchResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+async function fetchSettings(): Promise<FetchResult<SettingsPayload>> {
+  try {
+    const res = await fetch('/api/settings');
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    const data = (await res.json()) as SettingsPayload;
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+}
+
+async function fetchRecentAlerts(): Promise<AlertItem[] | null> {
+  try {
+    const res = await fetch('/api/alerts?limit=50');
+    if (!res.ok) return null;
+    const data = (await res.json()) as { alerts?: AlertItem[] };
+    return data.alerts ?? [];
+  } catch {
+    return null;
+  }
+}
+
+async function saveSettingsRequest(
+  body: Record<string, unknown>
+): Promise<FetchResult<SettingsPayload>> {
+  try {
+    const res = await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    const data = (await res.json()) as SettingsPayload;
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+}
+
+async function sendTestWebhookRequest(): Promise<string> {
+  try {
+    const res = await fetch('/api/alerts/test-webhook', {
+      method: 'POST',
+    });
+    const data = (await res.json()) as { ok: boolean; error?: string };
+    return res.ok && data.ok
+      ? 'テスト通知を送信しました！'
+      : data.error || `送信に失敗しました (HTTP ${res.status})`;
+  } catch (err) {
+    return `送信に失敗しました: ${String(err)}`;
+  }
+}
+
+export function AlertsSettingsView({
   latestAlertId,
   onSettingsSaved,
 }: AlertsSettingsViewProps) {
@@ -33,21 +89,18 @@ export const AlertsSettingsView = memo(function AlertsSettingsView({
 
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
-      try {
-        const setRes = await fetch('/api/settings');
-        if (!setRes.ok) throw new Error(`HTTP ${setRes.status}`);
-        const setData = (await setRes.json()) as { settings: AppSettings; aeroApiUsage: AeroApiUsage };
-        if (cancelled) return;
-        setSettings(setData.settings);
-        setUsage(setData.aeroApiUsage);
-        setRareTypesText(setData.settings.rareTypeCodes.join(', '));
-        setRarePrefixesText(setData.settings.rareCallsignPrefixes.join(', '));
+    void fetchSettings().then((res) => {
+      if (cancelled) return;
+      if (res.ok) {
+        setSettings(res.data.settings);
+        setUsage(res.data.aeroApiUsage);
+        setRareTypesText(res.data.settings.rareTypeCodes.join(', '));
+        setRarePrefixesText(res.data.settings.rareCallsignPrefixes.join(', '));
         setLoadError(null);
-      } catch (err) {
-        if (!cancelled) setLoadError(`設定の読み込みに失敗しました: ${String(err)}`);
+      } else {
+        setLoadError(`設定の読み込みに失敗しました: ${res.error}`);
       }
-    })();
+    });
     return () => {
       cancelled = true;
     };
@@ -56,16 +109,9 @@ export const AlertsSettingsView = memo(function AlertsSettingsView({
   useEffect(() => {
     void latestAlertId;
     let cancelled = false;
-    void (async () => {
-      try {
-        const alertRes = await fetch('/api/alerts?limit=50');
-        if (!alertRes.ok) return;
-        const alertData = (await alertRes.json()) as { alerts: AlertItem[] };
-        if (!cancelled) setAlerts(alertData.alerts ?? []);
-      } catch {
-        // ignore transient alert fetch error
-      }
-    })();
+    void fetchRecentAlerts().then((list) => {
+      if (!cancelled && list) setAlerts(list);
+    });
     return () => {
       cancelled = true;
     };
@@ -75,49 +121,33 @@ export const AlertsSettingsView = memo(function AlertsSettingsView({
     if (!settings) return;
     setSaving(true);
     setSaveMsg(null);
-    try {
-      const body: Record<string, unknown> = {
-        proximityAlertKm: Number(settings.proximityAlertKm),
-        proximityAlertMaxAltFt: Number(settings.proximityAlertMaxAltFt),
-        rareTypeCodes: rareTypesText.split(/[,\s]+/).filter(Boolean),
-        rareCallsignPrefixes: rarePrefixesText.split(/[,\s]+/).filter(Boolean),
-        webhookEnabled: settings.webhookEnabled,
-        aeroApiMonthlyBudgetUsd: Number(settings.aeroApiMonthlyBudgetUsd),
-      };
-      const res = await fetch('/api/settings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as { settings: AppSettings; aeroApiUsage: AeroApiUsage };
-      setSettings(data.settings);
-      setUsage(data.aeroApiUsage);
-      setRareTypesText(data.settings.rareTypeCodes.join(', '));
-      setRarePrefixesText(data.settings.rareCallsignPrefixes.join(', '));
+    const body: Record<string, unknown> = {
+      proximityAlertKm: Number(settings.proximityAlertKm),
+      proximityAlertMaxAltFt: Number(settings.proximityAlertMaxAltFt),
+      rareTypeCodes: rareTypesText.split(/[,\s]+/).filter(Boolean),
+      rareCallsignPrefixes: rarePrefixesText.split(/[,\s]+/).filter(Boolean),
+      webhookEnabled: settings.webhookEnabled,
+      aeroApiMonthlyBudgetUsd: Number(settings.aeroApiMonthlyBudgetUsd),
+    };
+    const res = await saveSettingsRequest(body);
+    setSaving(false);
+    if (res.ok) {
+      setSettings(res.data.settings);
+      setUsage(res.data.aeroApiUsage);
+      setRareTypesText(res.data.settings.rareTypeCodes.join(', '));
+      setRarePrefixesText(res.data.settings.rareCallsignPrefixes.join(', '));
       setSaveMsg({ type: 'ok', text: '設定を保存しました' });
       onSettingsSaved();
-    } catch (err) {
-      setSaveMsg({ type: 'err', text: `保存に失敗しました: ${String(err)}` });
-    } finally {
-      setSaving(false);
+    } else {
+      setSaveMsg({ type: 'err', text: `保存に失敗しました: ${res.error}` });
     }
   };
 
   const handleTestWebhook = async () => {
     if (!settings) return;
     setWebhookStatus('送信中...');
-    try {
-      const res = await fetch('/api/alerts/test-webhook', {
-        method: 'POST',
-      });
-      const data = (await res.json()) as { ok: boolean; error?: string };
-      setWebhookStatus(
-        res.ok && data.ok ? 'テスト通知を送信しました！' : data.error || `送信に失敗しました (HTTP ${res.status})`
-      );
-    } catch (err) {
-      setWebhookStatus(`送信に失敗しました: ${String(err)}`);
-    }
+    const status = await sendTestWebhookRequest();
+    setWebhookStatus(status);
   };
 
   const alertIcon = (kind: AlertItem['kind']) => {
@@ -386,4 +416,4 @@ export const AlertsSettingsView = memo(function AlertsSettingsView({
       </div>
     </div>
   );
-});
+}

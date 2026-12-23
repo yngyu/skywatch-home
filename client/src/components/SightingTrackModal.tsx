@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import * as maplibregl from '../lib/maplibre';
 import { Camera, ExternalLink, MapPin, Route, Sparkles, X } from 'lucide-react';
 import type { SightingTrackResponse } from '../../../shared/types';
@@ -95,15 +95,16 @@ export function SightingTrackModal({ sightingId, onClose }: SightingTrackModalPr
     };
   }, [sightingId]);
 
-  const mapStyleRef = useRef(mapStyle);
-  mapStyleRef.current = mapStyle;
+  const getInitialMapStyle = useEffectEvent(() =>
+    mapStyle === 'dark' ? 'https://tiles.openfreemap.org/styles/dark' : GSI_STYLE
+  );
 
   useEffect(() => {
     if (!data || data.points.length === 0 || !mapContainerRef.current) return;
 
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
-      style: mapStyleRef.current === 'dark' ? 'https://tiles.openfreemap.org/styles/dark' : GSI_STYLE,
+      style: getInitialMapStyle(),
       center: [data.home.lon, data.home.lat],
       zoom: 9,
       attributionControl: { compact: true },

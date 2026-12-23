@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Award,
   ChevronLeft,
@@ -39,65 +39,92 @@ function buildPageNumbers(current: number, total: number): Array<number | 'ellip
   return pages;
 }
 
-export const CollectionView = memo(function CollectionView() {
+type FetchResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+async function fetchCollectionStats(): Promise<FetchResult<CollectionStats>> {
+  try {
+    const res = await fetch('/api/stats/collection');
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    const data = (await res.json()) as CollectionStats;
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+}
+
+async function fetchSightingsPage(
+  targetPage: number,
+  rareOnly: boolean
+): Promise<FetchResult<SightingsPageResponse>> {
+  try {
+    const params = new URLSearchParams({
+      page: String(targetPage),
+      limit: String(PAGE_SIZE),
+      onlyRare: rareOnly ? 'true' : 'false',
+    });
+    const res = await fetch(`/api/sightings?${params.toString()}`);
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    const data = (await res.json()) as SightingsPageResponse;
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+}
+
+export function CollectionView() {
   const [stats, setStats] = useState<CollectionStats | null>(null);
   const [sightingsPage, setSightingsPage] = useState<SightingsPageResponse | null>(null);
   const [loadingStats, setLoadingStats] = useState(true);
   const [loadingSightings, setLoadingSightings] = useState(true);
   const [page, setPage] = useState(1);
   const [onlyRare, setOnlyRare] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [selectedSightingId, setSelectedSightingId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const loadStats = useCallback(async () => {
+  useEffect(() => {
+    void refreshKey;
+    let cancelled = false;
     setLoadingStats(true);
-    try {
-      const res = await fetch('/api/stats/collection');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as CollectionStats;
-      setStats(data);
-      setErrorMsg(null);
-    } catch (err) {
-      setErrorMsg(`統計データの読み込みに失敗しました: ${String(err)}`);
-    } finally {
+    void fetchCollectionStats().then((res) => {
+      if (cancelled) return;
       setLoadingStats(false);
-    }
-  }, []);
-
-  const loadSightings = useCallback(async (targetPage: number, rareOnly: boolean) => {
-    setLoadingSightings(true);
-    try {
-      const params = new URLSearchParams({
-        page: String(targetPage),
-        limit: String(PAGE_SIZE),
-        onlyRare: rareOnly ? 'true' : 'false',
-      });
-      const res = await fetch(`/api/sightings?${params.toString()}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as SightingsPageResponse;
-      setSightingsPage(data);
-      if (data.page !== targetPage) {
-        setPage(data.page);
+      if (res.ok) {
+        setStats(res.data);
+        setErrorMsg(null);
+      } else {
+        setErrorMsg(`統計データの読み込みに失敗しました: ${res.error}`);
       }
-      setErrorMsg(null);
-    } catch (err) {
-      setErrorMsg(`通過ログの読み込みに失敗しました: ${String(err)}`);
-    } finally {
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshKey]);
+
+  useEffect(() => {
+    void refreshKey;
+    let cancelled = false;
+    setLoadingSightings(true);
+    void fetchSightingsPage(page, onlyRare).then((res) => {
+      if (cancelled) return;
       setLoadingSightings(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadStats();
-  }, [loadStats]);
-
-  useEffect(() => {
-    void loadSightings(page, onlyRare);
-  }, [page, onlyRare, loadSightings]);
+      if (res.ok) {
+        setSightingsPage(res.data);
+        if (res.data.page !== page) {
+          setPage(res.data.page);
+        }
+        setErrorMsg(null);
+      } else {
+        setErrorMsg(`通過ログの読み込みに失敗しました: ${res.error}`);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [page, onlyRare, refreshKey]);
 
   const handleRefresh = () => {
-    void loadStats();
-    void loadSightings(page, onlyRare);
+    setRefreshKey((k) => k + 1);
   };
 
   const handleToggleRare = () => {
@@ -516,4 +543,4 @@ export const CollectionView = memo(function CollectionView() {
       )}
     </div>
   );
-});
+}
