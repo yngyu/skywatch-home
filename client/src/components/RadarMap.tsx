@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import * as maplibregl from '../lib/maplibre';
 import { Crosshair, Eye, Layers, Radio, Route } from 'lucide-react';
 import type { Aircraft, CoverageBin } from '../../../shared/types';
@@ -227,8 +227,6 @@ export function RadarMap({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<Map<string, PlaneMarkerEntry>>(new Map());
   const homeMarkerRef = useRef<maplibregl.Marker | null>(null);
-  const onSelectRef = useRef(onSelectAircraft);
-  onSelectRef.current = onSelectAircraft;
   const [styleEpoch, setStyleEpoch] = useState(0);
 
   const [baseStyle, setBaseStyle] = useState<BaseMapStyle>(() => {
@@ -240,14 +238,25 @@ export function RadarMap({
   const [showLabels, setShowLabels] = useState(true);
   const [showAllTrails, setShowAllTrails] = useState(true);
 
-  const positioned = useMemo(
-    () => aircraft.filter((a) => a.lat !== null && a.lon !== null),
-    [aircraft]
-  );
-  const positionedRef = useRef(positioned);
-  positionedRef.current = positioned;
+  const positioned = aircraft.filter((a) => a.lat !== null && a.lon !== null);
   const initialStyleRef = useRef(baseStyle);
   const initialHomeRef = useRef(home);
+
+  const onSelectMarker = useEffectEvent((hex: string) => {
+    onSelectAircraft(hex);
+  });
+
+  const panToSelectedAircraft = useEffectEvent((hex: string) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const ac = positioned.find((a) => a.hex === hex);
+    if (ac && ac.lat !== null && ac.lon !== null) {
+      map.easeTo({
+        center: [ac.lon, ac.lat],
+        duration: 600,
+      });
+    }
+  });
 
   // Initialize MapLibre
   useEffect(() => {
@@ -484,7 +493,7 @@ export function RadarMap({
         const hex = ac.hex;
         wrapper.addEventListener('click', (e) => {
           e.stopPropagation();
-          onSelectRef.current(hex);
+          onSelectMarker(hex);
         });
         renderPlaneMarkerContent(wrapper, ac, isSelected, isClosest, showLabels);
         const marker = new maplibregl.Marker({ element: wrapper, anchor: 'center' })
@@ -504,15 +513,8 @@ export function RadarMap({
 
   // Pan gently when a new aircraft is selected
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !selectedHex) return;
-    const ac = positionedRef.current.find((a) => a.hex === selectedHex);
-    if (ac && ac.lat !== null && ac.lon !== null) {
-      map.easeTo({
-        center: [ac.lon, ac.lat],
-        duration: 600,
-      });
-    }
+    if (!selectedHex) return;
+    panToSelectedAircraft(selectedHex);
   }, [selectedHex]);
 
   const recenterHome = () => {

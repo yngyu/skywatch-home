@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   Bell,
@@ -24,6 +24,39 @@ import { AlertsSettingsView } from './components/AlertsSettingsView';
 
 type ActiveTab = 'radar' | 'collection' | 'settings';
 type MobilePane = 'map' | 'board';
+
+async function requestCoverage(): Promise<CoverageBin[] | null> {
+  try {
+    const res = await fetch('/api/coverage');
+    if (!res.ok) return null;
+    const data = (await res.json()) as { bins?: CoverageBin[] };
+    return data.bins ?? [];
+  } catch {
+    return null;
+  }
+}
+
+async function requestLiveState(): Promise<LiveStatePayload | null> {
+  try {
+    const res = await fetch('/api/state');
+    if (!res.ok) return null;
+    return (await res.json()) as LiveStatePayload;
+  } catch {
+    return null;
+  }
+}
+
+function parseStateMessage(raw: string): LiveStatePayload | null {
+  try {
+    const msg = JSON.parse(raw) as { type?: string; payload?: LiveStatePayload };
+    if (msg.type === 'state' && msg.payload) {
+      return msg.payload;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 export default function App() {
   const [state, setState] = useState<LiveStatePayload | null>(null);
@@ -57,27 +90,15 @@ export default function App() {
     };
   }, []);
 
-  const fetchCoverage = useCallback(async () => {
-    try {
-      const res = await fetch('/api/coverage');
-      if (!res.ok) return;
-      const data = (await res.json()) as { bins: CoverageBin[] };
-      setCoverageBins(data.bins ?? []);
-    } catch {
-      // ignore
-    }
-  }, []);
+  const fetchCoverage = async () => {
+    const bins = await requestCoverage();
+    if (bins) setCoverageBins(bins);
+  };
 
-  const fetchStateOnce = useCallback(async () => {
-    try {
-      const res = await fetch('/api/state');
-      if (!res.ok) return;
-      const data = (await res.json()) as LiveStatePayload;
-      setState(data);
-    } catch {
-      // ignore
-    }
-  }, []);
+  const fetchStateOnce = async () => {
+    const data = await requestLiveState();
+    if (data) setState(data);
+  };
 
   // WebSocket live stream with auto-reconnect
   useEffect(() => {
@@ -92,28 +113,23 @@ export default function App() {
 
       ws.onopen = () => setWsConnected(true);
       ws.onmessage = (evt) => {
-        try {
-          const msg = JSON.parse(evt.data) as { type: string; payload: LiveStatePayload };
-          if (msg.type === 'state' && msg.payload) {
-            setState(msg.payload);
-            const newest = msg.payload.recentAlerts[0];
-            if (!alertsInitializedRef.current) {
-              alertsInitializedRef.current = true;
-              lastAlertIdRef.current = newest?.id ?? 0;
-            } else if (newest && newest.id !== lastAlertIdRef.current) {
-              lastAlertIdRef.current = newest.id;
-              setToastAlert(newest);
-              if (toastTimerRef.current !== null) {
-                window.clearTimeout(toastTimerRef.current);
-              }
-              toastTimerRef.current = window.setTimeout(() => {
-                setToastAlert((cur) => (cur?.id === newest.id ? null : cur));
-                toastTimerRef.current = null;
-              }, 8000);
-            }
+        const payload = parseStateMessage(String(evt.data));
+        if (!payload) return;
+        setState(payload);
+        const newest = payload.recentAlerts[0];
+        if (!alertsInitializedRef.current) {
+          alertsInitializedRef.current = true;
+          lastAlertIdRef.current = newest?.id ?? 0;
+        } else if (newest && newest.id !== lastAlertIdRef.current) {
+          lastAlertIdRef.current = newest.id;
+          setToastAlert(newest);
+          if (toastTimerRef.current !== null) {
+            window.clearTimeout(toastTimerRef.current);
           }
-        } catch {
-          // ignore
+          toastTimerRef.current = window.setTimeout(() => {
+            setToastAlert((cur) => (cur?.id === newest.id ? null : cur));
+            toastTimerRef.current = null;
+          }, 8000);
         }
       };
       ws.onclose = () => {
@@ -125,7 +141,9 @@ export default function App() {
       ws.onerror = () => ws?.close();
     };
 
-    void fetchStateOnce();
+    void requestLiveState().then((data) => {
+      if (!closed && data) setState(data);
+    });
     connect();
 
     return () => {
@@ -133,35 +151,39 @@ export default function App() {
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
       ws?.close();
     };
-  }, [fetchStateOnce]);
+  }, []);
 
   // Refresh coverage outline every 30s
   useEffect(() => {
-    void fetchCoverage();
+    let cancelled = false;
+    const refresh = async () => {
+      const bins = await requestCoverage();
+      if (!cancelled && bins) setCoverageBins(bins);
+    };
+    void refresh();
     const timer = window.setInterval(() => {
-      void fetchCoverage();
+      void refresh();
     }, 30_000);
-    return () => window.clearInterval(timer);
-  }, [fetchCoverage]);
-
-  const selectedAircraft = useMemo(
-    () => state?.aircraft.find((a) => a.hex === selectedHex) ?? null,
-    [state, selectedHex]
-  );
-
-  const closestAircraft = useMemo(
-    () => state?.aircraft.find((a) => a.hex === state.closestAircraftHex) ?? null,
-    [state]
-  );
-
-  const handleSelectAircraft = useCallback((hex: string) => {
-    setSelectedHex(hex);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, []);
 
-  const handleSettingsSaved = useCallback(() => {
+  const selectedAircraft = state?.aircraft.find((a) => a.hex === selectedHex) ?? null;
+
+  const closestAircraft = state?.aircraft.find((a) => a.hex === state.closestAircraftHex) ?? null;
+
+  const latestAlertId = state?.recentAlerts[0]?.id ?? null;
+
+  const handleSelectAircraft = (hex: string) => {
+    setSelectedHex(hex);
+  };
+
+  const handleSettingsSaved = () => {
     void fetchStateOnce();
     void fetchCoverage();
-  }, [fetchStateOnce, fetchCoverage]);
+  };
 
   if (!state) {
     return (
@@ -362,7 +384,7 @@ export default function App() {
 
         {activeTab === 'settings' && (
           <AlertsSettingsView
-            latestAlertId={state.recentAlerts[0]?.id ?? null}
+            latestAlertId={latestAlertId}
             onSettingsSaved={handleSettingsSaved}
           />
         )}
