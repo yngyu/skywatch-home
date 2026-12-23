@@ -29,7 +29,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.21",
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@rolldown/plugin-babel": "^0.3.2",
     "@tailwindcss/vite": "^4.1.7",
     "@types/express": "^5.0.2",
@@ -41,8 +41,8 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "concurrently": "^10.1.0",
     "tailwindcss": "^4.1.7",
-    "tsx": "^4.19.4",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
   }
 }
